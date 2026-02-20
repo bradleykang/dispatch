@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dispatch — Software Delivery</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0a0d14;
+  --ink2:#111520;
+  --ink3:#171c2a;
+  --ink4:#1e2435;
+  --edge:#252d42;
+  --edge2:#2e3850;
+  --edge3:#3a4660;
+  --mist:#8a96b0;
+  --fog:#5a6480;
+  --text:#e2e6f0;
+  --text2:#b8c0d4;
+  --cyan:#00d4ff;
+  --cyan-dim:rgba(0,212,255,0.08);
+  --cyan-glow:rgba(0,212,255,0.2);
+  --cyan-mid:rgba(0,212,255,0.5);
+  --green:#00e5a0;
+  --green-dim:rgba(0,229,160,0.08);
+  --amber:#f5b800;
+  --amber-dim:rgba(245,184,0,0.1);
+  --red:#ff4d6a;
+  --red-dim:rgba(255,77,106,0.1);
+  --purple:#a78bfa;
+  --purple-dim:rgba(167,139,250,0.1);
+  --sw:240px;
+  --th:52px;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--ink);color:var(--text);overflow:hidden;font-size:13px;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--edge3);border-radius:2px}
+
+/* ── SHELL ── */
+.shell{display:flex;height:100vh}
+.sidebar{width:var(--sw);background:var(--ink2);border-right:1px solid var(--edge);display:flex;flex-direction:column;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:var(--th);background:var(--ink2);border-bottom:1px solid var(--edge);display:flex;align-items:center;padding:0 22px;gap:10px;flex-shrink:0}
+.content{flex:1;overflow-y:auto;background:var(--ink)}
+
+/* ── SIDEBAR ── */
+.brand{height:var(--th);display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--edge)}
+.brand-mark{width:30px;height:30px;background:var(--cyan);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 16px var(--cyan-glow)}
+.brand-mark svg{width:16px;height:16px;fill:var(--ink)}
+.brand-name{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--text);letter-spacing:0.04em}
+.brand-ver{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--fog);margin-left:auto}
+
+.nav-sec{padding:14px 10px 2px}
+.nav-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--fog);letter-spacing:0.14em;text-transform:uppercase;padding:0 8px;margin-bottom:3px}
+.ni{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--mist);font-size:12.5px;font-weight:400;transition:all 0.12s;position:relative}
+.ni:hover{background:var(--ink3);color:var(--text)}
+.ni.act{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(0,212,255,0.15)}
+.ni.act::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:2px;height:60%;background:var(--cyan);border-radius:0 2px 2px 0;box-shadow:0 0 8px var(--cyan)}
+.ni svg{width:14px;height:14px;flex-shrink:0;opacity:0.6}
+.ni.act svg{opacity:1}
+.nb{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;background:var(--edge);color:var(--mist);padding:1px 5px;border-radius:3px}
+.ni.act .nb{background:var(--cyan-dim);color:var(--cyan)}
+
+/* Live activity strip */
+.live-strip{margin-top:auto;border-top:1px solid var(--edge);padding:12px}
+.live-hdr{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--fog);text-transform:uppercase;letter-spacing:0.1em}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.live-item{display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-top:1px solid var(--edge)}
+.live-ico{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.live-txt{font-size:11px;color:var(--mist);line-height:1.4}
+.live-time{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--fog);margin-top:2px}
+
+.sb-user{border-top:1px solid var(--edge);padding:12px 14px;display:flex;align-items:center;gap:9px}
+.sb-av{width:28px;height:28px;border-radius:50%;background:var(--edge3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--text);flex-shrink:0;border:1px solid var(--edge2)}
+.sb-name{font-size:12px;font-weight:500;color:var(--text)}
+.sb-role{font-size:10px;color:var(--fog)}
+
+/* ── TOPBAR ── */
+.tb-title{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:var(--text)}
+.tb-sep{color:var(--edge3);font-size:16px}
+.tb-sub{font-size:12.5px;color:var(--mist)}
+.tb-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:none;font-family:inherit;transition:all 0.12s;white-space:nowrap}
+.btn svg{width:12px;height:12px}
+.btn-cyan{background:var(--cyan);color:var(--ink);font-weight:600}
+.btn-cyan:hover{box-shadow:0 0 16px var(--cyan-glow);transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--text2);border:1px solid var(--edge2)}
+.btn-outline:hover{border-color:var(--edge3);color:var(--text);background:var(--ink3)}
+.btn-ghost{background:transparent;color:var(--mist);border:1px solid var(--edge)}
+.btn-ghost:hover{background:var(--ink3);color:var(--text)}
+.btn-sm{padding:5px 11px;font-size:11.5px}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,106,0.2)}
+.btn-danger:hover{background:rgba(255,77,106,0.15)}
+
+/* ── PAGE ── */
+.page{padding:24px 28px;animation:fadeUp 0.18s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.pg-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px}
+.pg-title{font-size:18px;font-weight:600;color:var(--text);margin-bottom:3px}
+.pg-sub{font-size:12px;color:var(--mist)}
+.pg-actions{display:flex;gap:8px;align-items:center}
+
+/* ── STATS ── */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat{background:var(--ink2);border:1px solid var(--edge);border-radius:8px;padding:14px 16px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.stat.green::after{background:linear-gradient(90deg,var(--green),transparent)}
+.stat.amber::after{background:linear-gradient(90deg,var(--amber),transparent)}
+.stat.red::after{background:linear-gradient(90deg,var(--red),transparent)}
+.stat-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--fog);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:600;color:var(--text);line-height:1;margin-bottom:6px}
+.stat-sub{font-size:11px;color:var(--mist);display:flex;align-items:center;gap:5px}
+.chip{font-size:10px;padding:1px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-weight:500}
+.chip-up{background:var(--green-dim);color:var(--green)}
+.chip-down{background:var(--red-dim);color:var(--red)}
+.chip-warn{background:var(--amber-dim);color:var(--amber)}
+
+/* ── CARDS / TABLE ── */
+.card{background:var(--ink2);border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.card-hdr{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid var(--edge);gap:10px;background:var(--ink3)}
+.card-hdr-title{font-size:12.5px;font-weight:600;color:var(--text);flex:1}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;padding:8px 16px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--fog);text-transform:uppercase;letter-spacing:0.1em;background:var(--ink3);border-bottom:1px solid var(--edge)}
+.tbl td{padding:10px 16px;border-bottom:1px solid var(--edge);vertical-align:middle;font-size:12.5px}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr.clickable{cursor:pointer;transition:background 0.1s}
+.tbl tr.clickable:hover{background:var(--ink3)}
+.td-mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mist)}
+.td-dim{color:var(--mist)}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;font-size:9.5px;padding:2px 7px;border-radius:3px;font-weight:500}
+.bd-cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(0,212,255,0.15)}
+.bd-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,229,160,0.15)}
+.bd-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,184,0,0.15)}
+.bd-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,106,0.15)}
+.bd-purple{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(167,139,250,0.15)}
+.bd-gray{background:var(--edge);color:var(--mist)}
+.bd-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* ── TYPE ICONS ── */
+.ticon{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ticon svg{width:12px;height:12px;fill:none;stroke-width:1.5}
+.ti-win{background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.15)}
+.ti-win svg{stroke:var(--cyan)}
+.ti-msi{background:var(--purple-dim);border:1px solid rgba(167,139,250,0.15)}
+.ti-msi svg{stroke:var(--purple)}
+.ti-linux{background:var(--green-dim);border:1px solid rgba(0,229,160,0.15)}
+.ti-linux svg{stroke:var(--green)}
+
+/* ── PROGRESS ── */
+.pbar{height:3px;background:var(--edge);border-radius:2px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:2px;transition:width 0.6s ease}
+
+/* ── FILTER ── */
+.filter-bar{display:flex;gap:5px;align-items:center}
+.fpill{font-family:'JetBrains Mono',monospace;font-size:9.5px;padding:4px 10px;border-radius:3px;border:1px solid var(--edge);color:var(--fog);cursor:pointer;transition:all 0.1s}
+.fpill:hover{border-color:var(--edge3);color:var(--mist)}
+.fpill.on{border-color:rgba(0,212,255,0.3);color:var(--cyan);background:var(--cyan-dim)}
+.search-box{display:flex;align-items:center;gap:6px;background:var(--ink3);border:1px solid var(--edge);border-radius:5px;padding:5px 10px;color:var(--fog);font-size:12px}
+.search-box svg{width:11px;height:11px;opacity:0.5}
+
+/* ── DEPLOY CARDS ── */
+.dep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.dep-card{background:var(--ink2);border:1px solid var(--edge);border-radius:8px;padding:14px 16px;cursor:pointer;transition:all 0.15s}
+.dep-card:hover{border-color:var(--edge3);box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+.dep-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.dep-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.dep-meta{font-size:11px;color:var(--fog)}
+.dep-pct{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--mist);display:flex;justify-content:space-between;margin-top:6px}
+
+/* ── DETAIL PAGE ── */
+.detail-layout{display:grid;grid-template-columns:1fr 280px;gap:14px;padding:0 28px 28px}
+.panel{background:var(--ink2);border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--edge);background:var(--ink3)}
+.panel-title{font-size:12px;font-weight:600;color:var(--text)}
+.panel-body{padding:12px 14px}
+.meta-row{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--edge)}
+.meta-row:last-child{border-bottom:none}
+.meta-k{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--fog);text-transform:uppercase;width:100px;flex-shrink:0;padding-top:1px;letter-spacing:0.05em}
+.meta-v{font-size:12.5px;color:var(--text2)}
+.tag-chip{display:inline-flex;align-items:center;gap:4px;background:var(--cyan-dim);color:var(--cyan);font-size:10px;padding:2px 7px;border-radius:3px;border:1px solid rgba(0,212,255,0.15)}
+.tag-chip button{background:none;border:none;cursor:pointer;color:inherit;opacity:0.5;font-size:12px;line-height:1;padding:0}
+
+/* ── WIZARD MODAL ── */
+.backdrop{position:fixed;inset:0;background:rgba(5,8,18,0.8);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity 0.2s}
+.backdrop.open{opacity:1;pointer-events:all}
+.wiz{background:var(--ink2);border:1px solid var(--edge2);border-radius:10px;width:820px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,0.5),0 0 0 1px var(--edge3);transform:translateY(20px) scale(0.98);transition:transform 0.25s cubic-bezier(0.22,1,0.36,1);overflow:hidden}
+.backdrop.open .wiz{transform:translateY(0) scale(1)}
+.wiz-hdr{padding:18px 22px 0;border-bottom:1px solid var(--edge)}
+.wiz-hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.wiz-title{font-size:15px;font-weight:600;color:var(--text)}
+.wiz-close{width:26px;height:26px;border-radius:4px;background:var(--ink3);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.1s}
+.wiz-close:hover{border-color:var(--edge3);background:var(--edge)}
+.wiz-close svg{width:10px;height:10px;stroke:var(--mist);fill:none}
+
+/* Steps */
+.steps{display:flex;align-items:center;padding-bottom:0;margin-bottom:-1px;gap:0;overflow-x:auto}
+.step{display:flex;align-items:center;gap:7px;padding:9px 14px 9px 0;white-space:nowrap}
+.step-n{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;flex-shrink:0;border:1px solid var(--edge2);color:var(--fog);background:var(--ink3);transition:all 0.2s}
+.step.done .step-n{background:var(--green);border-color:var(--green);color:var(--ink)}
+.step.act .step-n{background:var(--cyan);border-color:var(--cyan);color:var(--ink);box-shadow:0 0 10px var(--cyan-glow)}
+.step-lbl{font-size:11.5px;color:var(--fog)}
+.step.act .step-lbl{color:var(--cyan)}
+.step.done .step-lbl{color:var(--mist)}
+.step-sep{width:20px;height:1px;background:var(--edge2);flex-shrink:0;margin-right:14px}
+
+/* Wizard body */
+.wiz-body{flex:1;overflow-y:auto;padding:22px}
+.wiz-foot{padding:14px 22px;border-top:1px solid var(--edge);display:flex;align-items:center;justify-content:space-between;background:var(--ink3)}
+.wiz-hint{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--fog)}
+
+/* Progress bar in wizard */
+.wiz-prog{height:2px;background:var(--edge);border-radius:1px;overflow:hidden;margin-bottom:20px}
+.wiz-prog-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:1px;transition:width 0.35s ease}
+
+/* Form */
+.f-sec{margin-bottom:20px}
+.f-sec-title{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--fog);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid var(--edge)}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.f-row.full{grid-template-columns:1fr}
+.f-row.three{grid-template-columns:1fr 1fr 1fr}
+.f-grp{display:flex;flex-direction:column;gap:5px}
+.f-lbl{font-size:11.5px;font-weight:500;color:var(--text2)}
+.f-lbl span{color:var(--red)}
+.f-hint{font-size:10.5px;color:var(--fog)}
+.f-inp{background:var(--ink3);border:1px solid var(--edge2);border-radius:5px;padding:7px 10px;font-size:12.5px;color:var(--text);font-family:inherit;outline:none;transition:border-color 0.12s;width:100%}
+.f-inp:focus{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-dim)}
+.f-inp::placeholder{color:var(--fog)}
+.f-inp[readonly]{background:var(--ink);color:var(--mist);cursor:default}
+.f-sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%235a6480' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:28px;background-color:var(--ink3)}
+.f-ta{resize:vertical;min-height:64px;font-family:inherit}
+.f-mono{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.auto-tag{display:inline-flex;align-items:center;gap:3px;font-family:'JetBrains Mono',monospace;font-size:8.5px;color:var(--green);background:var(--green-dim);padding:1px 5px;border-radius:2px;margin-left:5px;border:1px solid rgba(0,229,160,0.15)}
+
+/* Upload zone */
+.uzone{border:1.5px dashed var(--edge3);border-radius:7px;padding:24px;text-align:center;cursor:pointer;transition:all 0.15s;background:var(--ink3)}
+.uzone:hover{border-color:var(--cyan-mid);background:var(--cyan-dim)}
+.uzone.has-file{border-color:var(--green);background:var(--green-dim);border-style:solid}
+.u-icon{width:36px;height:36px;border-radius:7px;background:var(--edge);display:flex;align-items:center;justify-content:center;margin:0 auto 9px}
+.u-icon svg{width:17px;height:17px;stroke:var(--mist);fill:none}
+.uzone.has-file .u-icon{background:rgba(0,229,160,0.15)}
+.uzone.has-file .u-icon svg{stroke:var(--green)}
+.u-title{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:3px}
+.u-sub{font-size:11.5px;color:var(--fog)}
+.u-file-name{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--green);margin-top:5px}
+
+/* Type selector */
+.type-sel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.topt{border:1.5px solid var(--edge2);border-radius:7px;padding:14px;cursor:pointer;transition:all 0.15s;text-align:center}
+.topt:hover{border-color:var(--edge3);background:var(--ink3)}
+.topt.on{border-color:rgba(0,212,255,0.35);background:var(--cyan-dim)}
+.topt-icon{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.topt-icon svg{width:17px;height:17px;fill:none;stroke-width:1.5}
+.topt-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.topt.on .topt-name{color:var(--cyan)}
+.topt-desc{font-size:11px;color:var(--fog)}
+
+/* Review grid */
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rev-item{background:var(--ink3);border:1px solid var(--edge);border-radius:6px;padding:10px 12px}
+.rev-k{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--fog);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px}
+.rev-v{font-size:13px;color:var(--text);font-weight:500}
+.rev-v.mono{font-family:'JetBrains Mono',monospace;font-size:11px}
+
+/* Alert banners */
+.alert{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;font-size:12px;margin-top:12px}
+.alert svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0}
+.alert-cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(0,212,255,0.2)}
+.alert-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,229,160,0.2)}
+.alert-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,184,0,0.2)}
+
+/* Risk selector */
+.risk-opts{display:flex;gap:7px;margin-top:4px}
+.risk-btn{padding:5px 14px;border-radius:4px;border:1.5px solid var(--edge2);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.12s;color:var(--mist);background:transparent}
+.risk-btn.low.on{border-color:rgba(0,229,160,0.4);background:var(--green-dim);color:var(--green)}
+.risk-btn.med.on{border-color:rgba(245,184,0,0.4);background:var(--amber-dim);color:var(--amber)}
+.risk-btn.high.on{border-color:rgba(255,77,106,0.4);background:var(--red-dim);color:var(--red)}
+
+/* Validation checks */
+.val-list{display:flex;flex-direction:column;gap:5px}
+.val-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--ink3);border:1px solid var(--edge);border-radius:5px}
+.val-item input{flex:1;border:none;background:transparent;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text2);outline:none}
+.val-item input::placeholder{color:var(--fog)}
+.val-rm{width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:none;color:var(--fog);transition:all 0.1s;font-size:14px;line-height:1}
+.val-rm:hover{background:var(--red-dim);color:var(--red)}
+
+/* Script editor */
+.code-ed{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:var(--ink);color:#e2e8f0;border-radius:5px;padding:12px;min-height:72px;border:1px solid var(--edge2);outline:none;resize:vertical;width:100%;line-height:1.6}
+.code-ed::placeholder{color:var(--fog)}
+
+/* MSI S3 branch decision */
+.decision-box{background:var(--ink3);border:1px solid var(--edge2);border-radius:7px;padding:14px;margin-bottom:14px}
+.decision-q{font-size:12.5px;font-weight:500;color:var(--text);margin-bottom:10px}
+.decision-opts{display:flex;gap:8px}
+.d-opt{flex:1;padding:9px 12px;border-radius:5px;border:1.5px solid var(--edge2);cursor:pointer;text-align:center;font-size:12px;font-weight:500;color:var(--mist);transition:all 0.12s}
+.d-opt:hover{border-color:var(--edge3);color:var(--text)}
+.d-opt.on{border-color:rgba(0,212,255,0.35);background:var(--cyan-dim);color:var(--cyan)}
+
+/* Empty state */
+.empty{padding:48px 24px;text-align:center}
+.empty-ico{width:40px;height:40px;border-radius:8px;background:var(--ink3);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.empty-ico svg{width:18px;height:18px;stroke:var(--fog);fill:none}
+.empty-title{font-size:13px;font-weight:500;color:var(--mist);margin-bottom:4px}
+.empty-sub{font-size:11.5px;color:var(--fog)}
+
+/* Tags input */
+.tags-wrap{display:flex;flex-wrap:wrap;gap:5px;padding:5px 8px;border:1px solid var(--edge2);border-radius:5px;background:var(--ink3);cursor:text;min-height:34px;align-items:center;transition:border-color 0.12s}
+.tags-wrap:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-dim)}
+.tinput{border:none;outline:none;font-family:'DM Sans',sans-serif;font-size:12.5px;color:var(--text);background:transparent;min-width:80px}
+.tinput::placeholder{color:var(--fog)}
+
+/* S3 content step UI */
+.s3-file{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--ink3);border:1px solid var(--edge2);border-radius:6px;margin-bottom:6px}
+.s3-ico{width:28px;height:28px;border-radius:5px;background:var(--edge);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.s3-ico svg{width:13px;height:13px;stroke:var(--mist);fill:none}
+.s3-name{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text)}
+.s3-size{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--fog);margin-top:1px}
+
+/* Notif button */
+.notif{width:28px;height:28px;border-radius:5px;background:var(--ink3);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.notif svg{width:13px;height:13px;stroke:var(--mist);fill:none}
+.notif-dot{position:absolute;top:5px;right:5px;width:5px;height:5px;background:var(--red);border-radius:50%;border:1.5px solid var(--ink2)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ════════ SIDEBAR ════════ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM11.5 9v6M9 11.5h5"/></svg>
+    </div>
+    <span class="brand-name">DISPATCH</span>
+    <span class="brand-ver">v2.4.1</span>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-lbl">Workspace</div>
+    <div class="ni act" onclick="nav('dashboard')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><rect x="1" y="1" width="5" height="5" rx="0.5"/><rect x="8" y="1" width="5" height="5" rx="0.5"/><rect x="1" y="8" width="5" height="5" rx="0.5"/><rect x="8" y="8" width="5" height="5" rx="0.5"/></svg>
+      Overview
+    </div>
+    <div class="ni" onclick="nav('deployments')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><path d="M7 1l3.5 3.5L7 8"/><path d="M10.5 4.5H4A3 3 0 001 7.5v0A3 3 0 004 10.5h6"/></svg>
+      Deployments
+      <span class="nb">3</span>
+    </div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-lbl">Catalog</div>
+    <div class="ni" onclick="nav('products')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><rect x="1" y="1" width="5" height="5" rx="0.5"/><rect x="8" y="1" width="5" height="5" rx="0.5"/><rect x="1" y="8" width="5" height="5" rx="0.5"/><path d="M10.5 8v5M8 10.5h5"/></svg>
+      Products
+      <span class="nb">24</span>
+    </div>
+    <div class="ni" onclick="nav('patches')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><path d="M11 2l1.5 1.5-7 7-1.5-1.5 7-7z"/><path d="M9 4l1.5 1.5M2 12l1.5-1.5"/></svg>
+      Patches
+      <span class="nb">87</span>
+    </div>
+  </div>
+
+  <div class="nav-sec">
+    <div class="nav-lbl">Infrastructure</div>
+    <div class="ni" onclick="nav('devices')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><rect x="1" y="2" width="12" height="9" rx="1"/><path d="M4.5 11v2M9.5 11v2M2.5 13h9"/></svg>
+      Devices
+      <span class="nb">1.2K</span>
+    </div>
+    <div class="ni">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><path d="M7 4v3l2 2"/></svg>
+      Schedules
+    </div>
+    <div class="ni">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 14 14"><path d="M1.5 3h11M1.5 7h7M1.5 11h5"/></svg>
+      Audit Log
+    </div>
+  </div>
+
+  <!-- Live console strip -->
+  <div class="live-strip">
+    <div class="live-hdr">
+      <div class="live-dot"></div>
+      Live Activity
+    </div>
+    <div class="live-item">
+      <div class="live-ico" style="background:var(--green)"></div>
+      <div>
+        <div class="live-txt">Adobe Acrobat DC deployed to 940 devices</div>
+        <div class="live-time">2m ago</div>
+      </div>
+    </div>
+    <div class="live-item">
+      <div class="live-ico" style="background:var(--amber)"></div>
+      <div>
+        <div class="live-txt">Slack Enterprise queued — Engineering group</div>
+        <div class="live-time">14m ago</div>
+      </div>
+    </div>
+    <div class="live-item">
+      <div class="live-ico" style="background:var(--cyan)"></div>
+      <div>
+        <div class="live-txt">OpenVPN 3.5.0 patch published</div>
+        <div class="live-time">1h ago</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb-user">
+    <div class="sb-av">JD</div>
+    <div>
+      <div class="sb-name">Jamie Dawson</div>
+      <div class="sb-role">IT Administrator</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ════════ MAIN ════════ -->
+<div class="main">
+  <div class="topbar">
+    <span class="tb-title" id="tb-t">Overview</span>
+    <span class="tb-sep">/</span>
+    <span class="tb-sub" id="tb-s">Software Delivery</span>
+    <div class="tb-r">
+      <div class="notif"><svg viewBox="0 0 14 14"><path d="M7 1a4.5 4.5 0 014.5 4.5v3l1.5 2H1l1.5-2V5.5A4.5 4.5 0 017 1z"/><path d="M5.5 12a1.5 1.5 0 003 0"/></svg><div class="notif-dot"></div></div>
+      <button class="btn btn-outline btn-sm" onclick="openWiz('product')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
+        New Product
+      </button>
+      <button class="btn btn-cyan btn-sm" onclick="openWiz('patch')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
+        New Patch
+      </button>
+    </div>
+  </div>
+
+  <div class="content" id="content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="v-dashboard" class="page">
+      <div class="pg-hdr">
+        <div><div class="pg-title">Software Delivery Console</div><div class="pg-sub">Monitor active deployments and manage your software catalog</div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-lbl">Total Products</div><div class="stat-val">24</div><div class="stat-sub"><span class="chip chip-up">+3</span>this month</div></div>
+        <div class="stat green"><div class="stat-lbl">Active Patches</div><div class="stat-val">87</div><div class="stat-sub"><span class="chip chip-up">+12</span>this week</div></div>
+        <div class="stat amber"><div class="stat-lbl">Devices Covered</div><div class="stat-val">1.2K</div><div class="stat-sub"><span class="chip chip-up">98.2%</span>compliance</div></div>
+        <div class="stat red"><div class="stat-lbl">Pending</div><div class="stat-val">3</div><div class="stat-sub"><span class="chip chip-warn">2</span>overdue</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:12px">
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-hdr-title">Recent Deployments</span>
+            <span class="badge bd-green"><span class="bd-dot"></span>Live</span>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>Product</th><th>Version</th><th>Target</th><th>Progress</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr class="clickable" onclick="nav('deployments')">
+                <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-win"><svg viewBox="0 0 12 12"><rect x="0.5" y="0.5" width="4.5" height="4.5"/><rect x="7" y="0.5" width="4.5" height="4.5"/><rect x="0.5" y="7" width="4.5" height="4.5"/><rect x="7" y="7" width="4.5" height="4.5"/></svg></div><div><div style="font-weight:500">Adobe Acrobat DC</div><div style="font-size:10.5px;color:var(--fog)">Win/macOS</div></div></div></td>
+                <td class="td-mono">24.3.1</td><td class="td-dim">All Devices</td>
+                <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar" style="flex:1"><div class="pbar-fill" style="width:78%;background:var(--green)"></div></div><span class="td-mono" style="font-size:10px">78%</span></div></td>
+                <td><span class="badge bd-green"><span class="bd-dot"></span>Running</span></td>
+              </tr>
+              <tr class="clickable" onclick="nav('deployments')">
+                <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-msi"><svg viewBox="0 0 12 12"><rect x="2" y="0.5" width="8" height="11" rx="0.5"/><path d="M4 4h4M4 7h2.5"/></svg></div><div><div style="font-weight:500">Slack Enterprise</div><div style="font-size:10.5px;color:var(--fog)">MSI</div></div></div></td>
+                <td class="td-mono">4.38.125</td><td class="td-dim">Engineering</td>
+                <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar" style="flex:1"><div class="pbar-fill" style="width:45%;background:var(--amber)"></div></div><span class="td-mono" style="font-size:10px">45%</span></div></td>
+                <td><span class="badge bd-amber"><span class="bd-dot"></span>Queued</span></td>
+              </tr>
+              <tr class="clickable" onclick="nav('deployments')">
+                <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-linux"><svg viewBox="0 0 12 12"><path d="M6 1a3.5 3.5 0 100 7A3.5 3.5 0 006 1z"/><path d="M6 8v3M4 9.5h4"/></svg></div><div><div style="font-weight:500">OpenVPN Client</div><div style="font-size:10.5px;color:var(--fog)">Linux Script</div></div></div></td>
+                <td class="td-mono">3.5.0</td><td class="td-dim">Linux Fleet</td>
+                <td><div style="display:flex;align-items:center;gap:7px"><div class="pbar" style="flex:1"><div class="pbar-fill" style="width:100%;background:var(--green)"></div></div><span class="td-mono" style="font-size:10px">100%</span></div></td>
+                <td><span class="badge bd-green"><span class="bd-dot"></span>Done</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="panel">
+            <div class="panel-hdr"><span class="panel-title">Quick Actions</span></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:7px">
+              <button class="btn btn-outline" style="justify-content:flex-start;width:100%" onclick="openWiz('product')">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><rect x="0.5" y="0.5" width="4.5" height="4.5" rx="0.5"/><rect x="7" y="0.5" width="4.5" height="4.5" rx="0.5"/><rect x="0.5" y="7" width="4.5" height="4.5" rx="0.5"/><path d="M9.25 7v4.5M7 9.25h4.5"/></svg>
+                Create Product
+              </button>
+              <button class="btn btn-outline" style="justify-content:flex-start;width:100%" onclick="openWiz('patch')">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M10 1.5l.5.5-7 7-.5-.5 7-7z"/><path d="M8 3.5l.5.5M1.5 10.5l1-1"/></svg>
+                Create Patch
+              </button>
+              <button class="btn btn-outline" style="justify-content:flex-start;width:100%" onclick="nav('deployments')">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><path d="M6 1l3 3-3 3M9 4H3a2.5 2.5 0 000 5h5"/></svg>
+                Monitor Deployments
+              </button>
+              <button class="btn btn-outline" style="justify-content:flex-start;width:100%" onclick="nav('devices')">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12"><rect x="0.5" y="1.5" width="11" height="8" rx="0.5"/><path d="M3.5 9.5v2M8.5 9.5v2M1.5 11.5h9"/></svg>
+                Device Groups
+              </button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hdr"><span class="panel-title">S3 Upload Queue</span><span class="badge bd-cyan">2 pending</span></div>
+            <div class="panel-body" style="font-size:11.5px;color:var(--mist);display:flex;flex-direction:column;gap:6px">
+              <div class="s3-file">
+                <div class="s3-ico"><svg viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1"/><path d="M6 4v4M4 6h4"/></svg></div>
+                <div><div class="s3-name">7zip_23.01.msi</div><div class="s3-size">18.4 MB · Awaiting review</div></div>
+              </div>
+              <div class="s3-file">
+                <div class="s3-ico"><svg viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1"/><path d="M6 4v4M4 6h4"/></svg></div>
+                <div><div class="s3-name">chrome_122.exe</div><div class="s3-size">94.1 MB · Awaiting review</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PRODUCTS ── -->
+    <div id="v-products" class="page" style="display:none">
+      <div class="pg-hdr">
+        <div><div class="pg-title">Products</div><div class="pg-sub">24 products across Win/macOS, MSI, and Linux</div></div>
+        <button class="btn btn-cyan" onclick="openWiz('product')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
+          New Product
+        </button>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="filter-bar">
+            <div class="fpill on">All</div><div class="fpill">Win/macOS</div><div class="fpill">MSI</div><div class="fpill">Linux</div>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <div class="search-box"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.5"/><path d="M8 8l2.5 2.5"/></svg>Search products…</div>
+          </div>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>Product</th><th>Type</th><th>Publisher</th><th>Version</th><th>Patches</th><th>Updated</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr class="clickable" onclick="nav('product-detail')">
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-win"><svg viewBox="0 0 12 12"><rect x="0.5" y="0.5" width="4.5" height="4.5"/><rect x="7" y="0.5" width="4.5" height="4.5"/><rect x="0.5" y="7" width="4.5" height="4.5"/><rect x="7" y="7" width="4.5" height="4.5"/></svg></div><span style="font-weight:500">Adobe Acrobat DC</span></div></td>
+              <td><span class="badge bd-cyan">Win/macOS</span></td><td class="td-dim">Adobe Inc.</td>
+              <td class="td-mono">24.3.1</td><td class="td-mono">12</td><td class="td-dim">Feb 18</td>
+              <td><span class="badge bd-green"><span class="bd-dot"></span>Active</span></td>
+            </tr>
+            <tr class="clickable" onclick="nav('product-detail')">
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-msi"><svg viewBox="0 0 12 12"><rect x="2" y="0.5" width="8" height="11" rx="0.5"/><path d="M4 4h4M4 7h2.5"/></svg></div><span style="font-weight:500">Slack Enterprise</span></div></td>
+              <td><span class="badge bd-purple">MSI</span></td><td class="td-dim">Salesforce</td>
+              <td class="td-mono">4.38.125</td><td class="td-mono">8</td><td class="td-dim">Feb 15</td>
+              <td><span class="badge bd-green"><span class="bd-dot"></span>Active</span></td>
+            </tr>
+            <tr class="clickable">
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-linux"><svg viewBox="0 0 12 12"><path d="M6 1a3.5 3.5 0 100 7A3.5 3.5 0 006 1z"/><path d="M6 8v3M4 9.5h4"/></svg></div><span style="font-weight:500">OpenVPN Client</span></div></td>
+              <td><span class="badge bd-green">Linux</span></td><td class="td-dim">OpenVPN Inc.</td>
+              <td class="td-mono">3.5.0</td><td class="td-mono">5</td><td class="td-dim">Feb 10</td>
+              <td><span class="badge bd-green"><span class="bd-dot"></span>Active</span></td>
+            </tr>
+            <tr class="clickable">
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-msi"><svg viewBox="0 0 12 12"><rect x="2" y="0.5" width="8" height="11" rx="0.5"/><path d="M4 4h4M4 7h2.5"/></svg></div><span style="font-weight:500">7-Zip Enterprise</span></div></td>
+              <td><span class="badge bd-purple">MSI</span></td><td class="td-dim">Igor Pavlov</td>
+              <td class="td-mono">23.01</td><td class="td-mono">3</td><td class="td-dim">Jan 28</td>
+              <td><span class="badge bd-amber"><span class="bd-dot"></span>Draft</span></td>
+            </tr>
+            <tr class="clickable">
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="ticon ti-win"><svg viewBox="0 0 12 12"><rect x="0.5" y="0.5" width="4.5" height="4.5"/><rect x="7" y="0.5" width="4.5" height="4.5"/><rect x="0.5" y="7" width="4.5" height="4.5"/><rect x="7" y="7" width="4.5" height="4.5"/></svg></div><span style="font-weight:500">Google Chrome</span></div></td>
+              <td><span class="badge bd-cyan">Win/macOS</span></td><td class="td-dim">Google LLC</td>
+              <td class="td-mono">122.0.6261</td><td class="td-mono">31</td><td class="td-dim">Feb 20</td>
+              <td><span class="badge bd-green"><span class="bd-dot"></span>Active</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── PRODUCT DETAIL ── -->
+    <div id="v-product-detail" style="display:none">
+      <div class="page" style="padding-bottom:8px">
+        <div class="pg-hdr">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-ghost btn-sm" onclick="nav('products')">← Back</button>
+            <div class="ticon ti-win" style="width:34px;height:34px"><svg viewBox="0 0 12 12"><rect x="0.5" y="0.5" width="4.5" height="4.5"/><rect x="7" y="0.5" width="4.5" height="4.5"/><rect x="0.5" y="7" width="4.5" height="4.5"/><rect x="7" y="7" width="4.5" height="4.5"/></svg></div>
+            <div><div class="pg-title">Adobe Acrobat DC</div><div class="pg-sub">Win/macOS · Adobe Inc. · 12 patches · Active</div></div>
+          </div>
+          <div class="pg-actions">
+            <button class="btn btn-ghost btn-sm">Edit</button>
+            <button class="btn btn-cyan btn-sm" onclick="openWiz('patch')">+ Add Patch</button>
+          </div>
+        </div>
+      </div>
+      <div class="detail-layout">
+        <div class="panel">
+          <div class="panel-hdr"><span class="panel-title">Patches</span><span class="badge bd-cyan">12 total</span></div>
+          <table class="tbl">
+            <thead><tr><th>Patch Name</th><th>Type</th><th>Version</th><th>Devices</th><th>Risk</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr class="clickable"><td style="font-weight:500">Security Update Feb '26</td><td><span class="badge bd-cyan">EXE</span></td><td class="td-mono">24.3.1</td><td class="td-mono">847</td><td><span class="badge bd-amber">Medium</span></td><td><span class="badge bd-green"><span class="bd-dot"></span>Published</span></td></tr>
+              <tr class="clickable"><td style="font-weight:500">Feature Release Jan '26</td><td><span class="badge bd-cyan">EXE</span></td><td class="td-mono">24.2.0</td><td class="td-mono">1204</td><td><span class="badge bd-gray">Low</span></td><td><span class="badge bd-green"><span class="bd-dot"></span>Published</span></td></tr>
+              <tr class="clickable"><td style="font-weight:500">Stability Patch Dec '25</td><td><span class="badge bd-cyan">EXE</span></td><td class="td-mono">24.1.3</td><td class="td-mono">1204</td><td><span class="badge bd-gray">Low</span></td><td><span class="badge bd-gray">Archived</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="panel">
+            <div class="panel-hdr"><span class="panel-title">Product Info</span></div>
+            <div class="panel-body">
+              <div class="meta-row"><div class="meta-k">Publisher</div><div class="meta-v">Adobe Inc.</div></div>
+              <div class="meta-row"><div class="meta-k">Type</div><div class="meta-v">Win / macOS</div></div>
+              <div class="meta-row"><div class="meta-k">Version</div><div class="meta-v" style="font-family:'JetBrains Mono',monospace;font-size:11.5px">24.3.1</div></div>
+              <div class="meta-row"><div class="meta-k">Arch</div><div class="meta-v">x64</div></div>
+              <div class="meta-row"><div class="meta-k">License</div><div class="meta-v">Commercial</div></div>
+              <div class="meta-row"><div class="meta-k">Tags</div><div class="meta-v"><span class="tag-chip">productivity</span></div></div>
+              <div class="meta-row"><div class="meta-k">Created</div><div class="meta-v">Mar 12, 2024</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PATCHES ── -->
+    <div id="v-patches" class="page" style="display:none">
+      <div class="pg-hdr">
+        <div><div class="pg-title">Patches</div><div class="pg-sub">87 patches · EXE, MSI, Linux</div></div>
+        <button class="btn btn-cyan" onclick="openWiz('patch')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></svg>
+          New Patch
+        </button>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="filter-bar"><div class="fpill on">All</div><div class="fpill">EXE</div><div class="fpill">MSI</div><div class="fpill">Script</div><div class="fpill">Draft</div></div>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>Patch</th><th>Product</th><th>Type</th><th>Version</th><th>Risk</th><th>Devices</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr class="clickable"><td style="font-weight:500">Security Update Feb '26</td><td class="td-dim">Adobe Acrobat DC</td><td><span class="badge bd-cyan">EXE</span></td><td class="td-mono">24.3.1</td><td><span class="badge bd-amber">Medium</span></td><td class="td-mono">847</td><td class="td-dim">Feb 18</td><td><span class="badge bd-green"><span class="bd-dot"></span>Published</span></td></tr>
+            <tr class="clickable"><td style="font-weight:500">Feature Release</td><td class="td-dim">Slack Enterprise</td><td><span class="badge bd-purple">MSI</span></td><td class="td-mono">4.38.125</td><td><span class="badge bd-gray">Low</span></td><td class="td-mono">312</td><td class="td-dim">Feb 15</td><td><span class="badge bd-green"><span class="bd-dot"></span>Published</span></td></tr>
+            <tr class="clickable"><td style="font-weight:500">VPN Daemon Update</td><td class="td-dim">OpenVPN Client</td><td><span class="badge bd-green">Script</span></td><td class="td-mono">3.5.0</td><td><span class="badge bd-red">High</span></td><td class="td-mono">98</td><td class="td-dim">Feb 10</td><td><span class="badge bd-amber"><span class="bd-dot"></span>Draft</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── DEPLOYMENTS ── -->
+    <div id="v-deployments" class="page" style="display:none">
+      <div class="pg-hdr"><div><div class="pg-title">Deployments</div><div class="pg-sub">3 active · 2 overdue</div></div></div>
+      <div class="dep-grid">
+        <div class="dep-card"><div class="dep-top"><div><div class="dep-name">Adobe Acrobat DC</div><div class="dep-meta">All Devices · 1,204 endpoints</div></div><span class="badge bd-green">Running</span></div><div class="pbar"><div class="pbar-fill" style="width:78%;background:var(--green)"></div></div><div class="dep-pct"><span>940/1204</span><span>78%</span></div></div>
+        <div class="dep-card"><div class="dep-top"><div><div class="dep-name">Slack Enterprise</div><div class="dep-meta">Engineering · 312 endpoints</div></div><span class="badge bd-amber">Queued</span></div><div class="pbar"><div class="pbar-fill" style="width:45%;background:var(--amber)"></div></div><div class="dep-pct"><span>140/312</span><span>45%</span></div></div>
+        <div class="dep-card"><div class="dep-top"><div><div class="dep-name">OpenVPN Client</div><div class="dep-meta">Linux Fleet · 98 endpoints</div></div><span class="badge bd-green">Done</span></div><div class="pbar"><div class="pbar-fill" style="width:100%;background:var(--green)"></div></div><div class="dep-pct"><span>98/98</span><span>100%</span></div></div>
+      </div>
+    </div>
+
+    <!-- ── DEVICES ── -->
+    <div id="v-devices" class="page" style="display:none">
+      <div class="pg-hdr"><div><div class="pg-title">Devices</div><div class="pg-sub">1,204 managed endpoints</div></div></div>
+      <div class="card">
+        <div class="card-hdr"><div class="search-box" style="margin-left:auto"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.5"/><path d="M8 8l2.5 2.5"/></svg>Search devices…</div></div>
+        <table class="tbl">
+          <thead><tr><th>Hostname</th><th>OS</th><th>Group</th><th>Last Seen</th><th>Compliance</th></tr></thead>
+          <tbody>
+            <tr class="clickable"><td class="td-mono">WIN-CORP-0142</td><td class="td-dim">Windows 11 22H2</td><td class="td-dim">Engineering</td><td class="td-dim">2m ago</td><td><span class="badge bd-green">Compliant</span></td></tr>
+            <tr class="clickable"><td class="td-mono">WIN-CORP-0089</td><td class="td-dim">Windows 10 21H2</td><td class="td-dim">Finance</td><td class="td-dim">14m ago</td><td><span class="badge bd-amber">Pending</span></td></tr>
+            <tr class="clickable"><td class="td-mono">LINUX-SRV-021</td><td class="td-dim">Ubuntu 22.04 LTS</td><td class="td-dim">Linux Fleet</td><td class="td-dim">1m ago</td><td><span class="badge bd-green">Compliant</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ═══════════════ PRODUCT WIZARD ═══════════════ -->
+<div class="backdrop" id="bd-product" onclick="handleBd(event,'bd-product')">
+  <div class="wiz" onclick="event.stopPropagation()">
+    <div class="wiz-hdr">
+      <div class="wiz-hdr-top">
+        <span class="wiz-title" id="pw-title">Create Product</span>
+        <div class="wiz-close" onclick="closeWiz('product')"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></div>
+      </div>
+      <div class="steps" id="pw-steps"></div>
+    </div>
+    <div class="wiz-body" id="pw-body"></div>
+    <div class="wiz-foot">
+      <span class="wiz-hint" id="pw-hint"></span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" id="pw-back" onclick="wNav('product',-1)" style="display:none">Back</button>
+        <button class="btn btn-cyan btn-sm" id="pw-next" onclick="wNav('product',1)">Continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PATCH WIZARD ═══════════════ -->
+<div class="backdrop" id="bd-patch" onclick="handleBd(event,'bd-patch')">
+  <div class="wiz" onclick="event.stopPropagation()">
+    <div class="wiz-hdr">
+      <div class="wiz-hdr-top">
+        <span class="wiz-title" id="patw-title">Create Patch</span>
+        <div class="wiz-close" onclick="closeWiz('patch')"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></div>
+      </div>
+      <div class="steps" id="patw-steps"></div>
+    </div>
+    <div class="wiz-body" id="patw-body"></div>
+    <div class="wiz-foot">
+      <span class="wiz-hint" id="patw-hint"></span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" id="patw-back" onclick="wNav('patch',-1)" style="display:none">Back</button>
+        <button class="btn btn-cyan btn-sm" id="patw-next" onclick="wNav('patch',1)">Continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── NAVIGATION ──
+const VM = {
+  dashboard:      ['Overview','Software Delivery'],
+  products:       ['Products','Software Catalog'],
+  'product-detail':['Products','Adobe Acrobat DC'],
+  patches:        ['Patches','All Patches'],
+  deployments:    ['Deployments','Active Deployments'],
+  devices:        ['Devices','All Endpoints'],
+};
+function nav(v){
+  document.querySelectorAll('[id^="v-"]').forEach(el=>el.style.display='none');
+  const el=document.getElementById('v-'+v);
+  if(el)el.style.display='';
+  const m=VM[v]||[v,''];
+  document.getElementById('tb-t').textContent=m[0];
+  document.getElementById('tb-s').textContent=m[1];
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('act'));
+  const map={dashboard:0,deployments:1,products:2,'product-detail':2,patches:3,devices:4};
+  const nis=document.querySelectorAll('.ni');
+  const i=map[v];
+  if(i!==undefined)nis[i]?.classList.add('act');
+}
+document.querySelectorAll('.fpill').forEach(p=>{
+  p.addEventListener('click',function(){
+    this.closest('.filter-bar').querySelectorAll('.fpill').forEach(x=>x.classList.remove('on'));
+    this.classList.add('on');
+  });
+});
+
+// ── WIZARD STATE ──
+let pStep=0, pType='winmac';
+let paStep=0, paType='exe', paUpload=false, paS3=null; // paS3: 'yes'|'no'
+
+const PROD_STEPS=['Platform Type','Basic Info','Metadata','Tags & Category','Review'];
+const PATCH_STEPS_EXE=['Product & Type','Upload File','General Info','Validate','Review'];
+const PATCH_STEPS_MSI=['Product & Type','Upload / S3','Metadata','Scripts','Review'];
+const PATCH_STEPS_SCR=['Product & Type','General Info','Risk & Source','Review'];
+
+function getPaSteps(){
+  if(paType==='msi')return PATCH_STEPS_MSI;
+  if(paType==='script')return PATCH_STEPS_SCR;
+  return PATCH_STEPS_EXE;
+}
+
+function openWiz(t){
+  if(t==='product'){pStep=0;pType='winmac';renderProd();}
+  else{paStep=0;paType='exe';paUpload=false;paS3=null;renderPatch();}
+  document.getElementById('bd-'+t).classList.add('open');
+}
+function closeWiz(t){document.getElementById('bd-'+t).classList.remove('open');}
+function handleBd(e,id){if(e.target.id===id)closeWiz(id.replace('bd-',''));}
+
+function wNav(t,d){
+  if(t==='product'){
+    const max=PROD_STEPS.length-1;
+    if(d===1&&pStep===max){closeWiz('product');nav('products');return;}
+    pStep=Math.max(0,Math.min(max,pStep+d));renderProd();
+  }else{
+    const steps=getPaSteps(),max=steps.length-1;
+    if(d===1&&paStep===max){closeWiz('patch');nav('patches');return;}
+    paStep=Math.max(0,Math.min(max,paStep+d));renderPatch();
+  }
+}
+
+function renderSteps(id,steps,cur){
+  document.getElementById(id).innerHTML=steps.map((s,i)=>{
+    const cls=i<cur?'done':i===cur?'act':'';
+    const n=i<cur?'<svg width="9" height="9" fill="none" stroke="var(--ink)" stroke-width="2.5" viewBox="0 0 9 9"><path d="M1.5 4.5l2 2 4-4"/></svg>':(i+1);
+    const sep=i<steps.length-1?'<div class="step-sep"></div>':'';
+    return`<div class="step ${cls}"><div class="step-n">${n}</div><div class="step-lbl">${s}</div></div>${sep}`;
+  }).join('');
+}
+
+// ═══════════ PRODUCT WIZARD ═══════════
+function renderProd(){
+  const steps=PROD_STEPS;
+  renderSteps('pw-steps',steps,pStep);
+  document.getElementById('pw-back').style.display=pStep>0?'':'none';
+  document.getElementById('pw-next').textContent=pStep===steps.length-1?'Create Product':'Continue';
+  document.getElementById('pw-hint').textContent=`Step ${pStep+1} of ${steps.length}`;
+  const pct=Math.round(pStep/(steps.length-1)*100)||0;
+  const body=document.getElementById('pw-body');
+
+  const prog=`<div class="wiz-prog"><div class="wiz-prog-fill" style="width:${pct}%"></div></div>`;
+
+  if(pStep===0){
+    body.innerHTML=prog+`
+    <p style="font-size:12px;color:var(--mist);margin-bottom:14px">Select the platform type for this software product.</p>
+    <div class="type-sel">
+      <div class="topt ${pType==='winmac'?'on':''}" onclick="selPT('winmac')">
+        <div class="topt-icon" style="background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.15)"><svg viewBox="0 0 18 18" stroke="var(--cyan)"><rect x="1" y="1" width="7" height="7"/><rect x="10" y="1" width="7" height="7"/><rect x="1" y="10" width="7" height="7"/><rect x="10" y="10" width="7" height="7"/></svg></div>
+        <div class="topt-name">Win / macOS</div>
+        <div class="topt-desc">EXE or DMG installer</div>
+      </div>
+      <div class="topt ${pType==='msi'?'on':''}" onclick="selPT('msi')">
+        <div class="topt-icon" style="background:var(--purple-dim);border:1px solid rgba(167,139,250,0.15)"><svg viewBox="0 0 18 18" stroke="var(--purple)"><rect x="3" y="1" width="12" height="16" rx="1"/><path d="M6 7h6M6 11h4"/></svg></div>
+        <div class="topt-name">MSI Package</div>
+        <div class="topt-desc">Windows installer with metadata</div>
+      </div>
+      <div class="topt ${pType==='linux'?'on':''}" onclick="selPT('linux')">
+        <div class="topt-icon" style="background:var(--green-dim);border:1px solid rgba(0,229,160,0.15)"><svg viewBox="0 0 18 18" stroke="var(--green)"><circle cx="9" cy="7" r="5"/><path d="M9 12v4M6 14h6"/></svg></div>
+        <div class="topt-name">Linux Script</div>
+        <div class="topt-desc">Shell script or package manager</div>
+      </div>
+    </div>`;
+  }
+
+  else if(pStep===1){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Basic Information</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Product Name <span>*</span></label><input class="f-inp" placeholder="e.g. Adobe Acrobat DC"></div>
+        <div class="f-grp"><label class="f-lbl">Publisher <span>*</span></label><input class="f-inp" placeholder="e.g. Adobe Inc."></div>
+      </div>
+      <div class="f-row full">
+        <div class="f-grp"><label class="f-lbl">Description</label><textarea class="f-inp f-ta" placeholder="Brief description of this software…"></textarea></div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Product URL</label><input class="f-inp" placeholder="https://adobe.com/acrobat"></div>
+        <div class="f-grp"><label class="f-lbl">License Type</label><select class="f-inp f-sel"><option>Commercial</option><option>Open Source</option><option>Freeware</option><option>Internal / Custom</option></select></div>
+      </div>
+    </div>`;
+  }
+
+  else if(pStep===2){
+    const msiNote=pType==='msi'?'<span class="auto-tag">AUTO-POPULATED</span>':'';
+    const msiExtra=pType==='msi'?`
+    <div class="f-row">
+      <div class="f-grp"><label class="f-lbl">Product Code (GUID) <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="{A7B3C2D1-E4F5-6789-ABCD-EF0123456789}" readonly></div>
+      <div class="f-grp"><label class="f-lbl">Upgrade Code (GUID) <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="{F1E2D3C4-B5A6-7890-DCBA-FEDCBA987654}" readonly></div>
+    </div>
+    <div class="f-row">
+      <div class="f-grp"><label class="f-lbl">Install Command <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="msiexec /i product.msi /qn /norestart" readonly></div>
+      <div class="f-grp"><label class="f-lbl">Uninstall Command <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value='msiexec /x {A7B3C2D1-...} /qn' readonly></div>
+    </div>`:'';
+    const linuxExtra=pType==='linux'?`
+    <div class="f-row">
+      <div class="f-grp"><label class="f-lbl">Package Manager</label><select class="f-inp f-sel"><option>apt</option><option>yum/dnf</option><option>zypper</option><option>Shell Script</option></select></div>
+      <div class="f-grp"><label class="f-lbl">Supported Distros</label><input class="f-inp" placeholder="Ubuntu 20+, Debian 11+, RHEL 8+"></div>
+    </div>`:'';
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Product Metadata ${pType==='msi'?'<span style="font-family:inherit;font-size:9px;color:var(--green);font-weight:400;text-transform:none;letter-spacing:0">— auto-populated from MSI binary</span>':''}</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Version ${msiNote}</label><input class="f-inp f-mono" placeholder="e.g. 24.3.1" ${pType==='msi'?'value="24.3.1" readonly':''}></div>
+        <div class="f-grp"><label class="f-lbl">Architecture</label><select class="f-inp f-sel"><option>x64 (64-bit)</option><option>x86 (32-bit)</option><option>ARM64</option><option>Universal</option></select></div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Language</label><select class="f-inp f-sel"><option>English (US)</option><option>Multi-language</option></select></div>
+        <div class="f-grp"><label class="f-lbl">Min OS Version</label><input class="f-inp" placeholder="e.g. Windows 10 21H1"></div>
+      </div>
+      ${msiExtra}${linuxExtra}
+    </div>`;
+  }
+
+  else if(pStep===3){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Tags & Classification</div>
+      <div class="f-row full">
+        <div class="f-grp">
+          <label class="f-lbl">Tags</label>
+          <div class="tags-wrap"><span class="tag-chip">productivity <button onclick="this.parentElement.remove()">×</button></span><input class="tinput" placeholder="Add tag + Enter…" onkeydown="addTag(event,this)"></div>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Category</label><select class="f-inp f-sel"><option>Productivity</option><option>Security</option><option>Developer Tools</option><option>Communication</option><option>Utilities</option><option>Custom / Internal</option></select></div>
+        <div class="f-grp"><label class="f-lbl">Business Owner</label><input class="f-inp" placeholder="e.g. IT Operations"></div>
+      </div>
+    </div>`;
+  }
+
+  else if(pStep===4){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Review & Confirm</div>
+      <div class="review-grid">
+        <div class="rev-item"><div class="rev-k">Product Name</div><div class="rev-v">Adobe Acrobat DC</div></div>
+        <div class="rev-item"><div class="rev-k">Publisher</div><div class="rev-v">Adobe Inc.</div></div>
+        <div class="rev-item"><div class="rev-k">Platform</div><div class="rev-v">${pType==='msi'?'MSI Package':pType==='linux'?'Linux Script':'Win / macOS'}</div></div>
+        <div class="rev-item"><div class="rev-k">Version</div><div class="rev-v mono">24.3.1</div></div>
+        <div class="rev-item"><div class="rev-k">Architecture</div><div class="rev-v">x64 (64-bit)</div></div>
+        <div class="rev-item"><div class="rev-k">License</div><div class="rev-v">Commercial</div></div>
+        <div class="rev-item"><div class="rev-k">Category</div><div class="rev-v">Productivity</div></div>
+        <div class="rev-item"><div class="rev-k">Tags</div><div class="rev-v">productivity</div></div>
+      </div>
+      <div class="alert alert-green" style="margin-top:14px"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.5 7l2 2 3-3"/></svg>Ready to create. You can add patches immediately after.</div>
+    </div>`;
+  }
+}
+function selPT(t){pType=t;renderProd();}
+
+// ═══════════ PATCH WIZARD ═══════════
+function renderPatch(){
+  const steps=getPaSteps();
+  renderSteps('patw-steps',steps,paStep);
+  document.getElementById('patw-back').style.display=paStep>0?'':'none';
+  document.getElementById('patw-next').textContent=paStep===steps.length-1?'Publish Patch':'Continue';
+  document.getElementById('patw-hint').textContent=`Step ${paStep+1} of ${steps.length}`;
+  const pct=Math.round(paStep/(steps.length-1)*100)||0;
+  const body=document.getElementById('patw-body');
+  const prog=`<div class="wiz-prog"><div class="wiz-prog-fill" style="width:${pct}%"></div></div>`;
+
+  // ── STEP 0: Product & Type (all paths) ──
+  if(paStep===0){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Select Product</div>
+      <div class="f-row full" style="margin-bottom:16px">
+        <div class="f-grp">
+          <label class="f-lbl">Product <span>*</span></label>
+          <select class="f-inp f-sel"><option>Adobe Acrobat DC</option><option>Slack Enterprise</option><option>OpenVPN Client</option><option>Google Chrome</option><option>+ Create new product…</option></select>
+          <div class="f-hint">Select existing product or create a new one first</div>
+        </div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Patch Type</div>
+      <div class="type-sel">
+        <div class="topt ${paType==='exe'?'on':''}" onclick="selPaT('exe')">
+          <div class="topt-icon" style="background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.15)"><svg viewBox="0 0 18 18" stroke="var(--cyan)"><rect x="1" y="1" width="7" height="7"/><rect x="10" y="1" width="7" height="7"/><rect x="1" y="10" width="7" height="7"/><rect x="10" y="10" width="7" height="7"/></svg></div>
+          <div class="topt-name">EXE / Windows</div>
+          <div class="topt-desc">Upload executable installer</div>
+        </div>
+        <div class="topt ${paType==='msi'?'on':''}" onclick="selPaT('msi')">
+          <div class="topt-icon" style="background:var(--purple-dim);border:1px solid rgba(167,139,250,0.15)"><svg viewBox="0 0 18 18" stroke="var(--purple)"><rect x="3" y="1" width="12" height="16" rx="1"/><path d="M6 7h6M6 11h4"/></svg></div>
+          <div class="topt-name">MSI Binary</div>
+          <div class="topt-desc">Auto-metadata from binary</div>
+        </div>
+        <div class="topt ${paType==='script'?'on':''}" onclick="selPaT('script')">
+          <div class="topt-icon" style="background:var(--green-dim);border:1px solid rgba(0,229,160,0.15)"><svg viewBox="0 0 18 18" stroke="var(--green)"><path d="M4 6l5 5-5 5"/><path d="M11 16h4"/></svg></div>
+          <div class="topt-name">Linux Script</div>
+          <div class="topt-desc">URL or shell script deploy</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── EXE: Step 1 — Upload File ──
+  else if(paStep===1&&paType==='exe'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Upload Installer File</div>
+      <div class="uzone ${paUpload?'has-file':''}" onclick="simUpload()">
+        <div class="u-icon"><svg viewBox="0 0 18 18"><path d="M9 12V4M5 7l4-4 4 4"/><path d="M3 14h12"/></svg></div>
+        ${paUpload
+          ?`<div class="u-title" style="color:var(--green)">AcrobatDC_24.3.1.exe</div><div class="u-file-name">142.8 MB · SHA256: a3b4c5d6e7f8…</div>`
+          :`<div class="u-title">Drop .exe or .msi file here</div><div class="u-sub">or click to browse · max 4 GB</div>`}
+      </div>
+    </div>`;
+  }
+
+  // ── MSI: Step 1 — Upload / S3 decision ──
+  else if(paStep===1&&paType==='msi'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">MSI Binary Source</div>
+      <div class="decision-box">
+        <div class="decision-q">Does existing S3 content exist for this patch?</div>
+        <div class="decision-opts">
+          <div class="d-opt ${paS3==='yes'?'on':''}" onclick="selS3('yes')">Yes — use existing S3 content</div>
+          <div class="d-opt ${paS3==='no'?'on':''}" onclick="selS3('no')">No — upload new MSI binary</div>
+        </div>
+      </div>
+      ${paS3==='yes'?`
+      <div class="alert alert-cyan"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M7 5v4M7 10v.5"/></svg>Existing S3 binary will be used. Metadata will be auto-populated from the MSI.</div>
+      <div style="margin-top:12px">
+        <div class="f-sec-title">S3 Binary</div>
+        <div class="s3-file"><div class="s3-ico"><svg viewBox="0 0 12 12"><path d="M2 9V4.5L6 2l4 2.5V9l-4 2-4-2z"/></svg></div><div><div class="s3-name">slack_4.38.125_enterprise.msi</div><div class="s3-size">s3://dispatch-packages/slack/ · 87.2 MB</div></div></div>
+      </div>`:''}
+      ${paS3==='no'?`
+      <div class="uzone ${paUpload?'has-file':''}" style="margin-top:12px" onclick="simUpload()">
+        <div class="u-icon"><svg viewBox="0 0 18 18"><path d="M9 12V4M5 7l4-4 4 4"/><path d="M3 14h12"/></svg></div>
+        ${paUpload
+          ?`<div class="u-title" style="color:var(--green)">slack_4.38.125.msi uploaded</div><div class="u-file-name">87.2 MB · MSI metadata extracted automatically</div>`
+          :`<div class="u-title">Drop .msi binary file here</div><div class="u-sub">Metadata will be auto-populated from binary</div>`}
+      </div>`:''}
+    `;
+  }
+
+  // ── SCRIPT: Step 1 — General Info ──
+  else if(paStep===1&&paType==='script'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">General Information</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Patch Name <span>*</span></label><input class="f-inp" placeholder="e.g. OpenVPN 3.5.0 Linux Update"></div>
+        <div class="f-grp"><label class="f-lbl">Version <span>*</span></label><input class="f-inp f-mono" placeholder="e.g. 3.5.0"></div>
+      </div>
+      <div class="f-row full">
+        <div class="f-grp"><label class="f-lbl">Release Notes</label><textarea class="f-inp f-ta" placeholder="What changed in this version…"></textarea></div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Package Manager</label><select class="f-inp f-sel"><option>apt</option><option>yum/dnf</option><option>zypper</option><option>Shell Script</option></select></div>
+        <div class="f-grp"><label class="f-lbl">Architecture</label><select class="f-inp f-sel"><option>x86_64</option><option>ARM64</option><option>Universal</option></select></div>
+      </div>
+    </div>`;
+  }
+
+  // ── EXE: Step 2 — General Info ──
+  else if(paStep===2&&paType==='exe'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">General Info</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Patch Name <span>*</span></label><input class="f-inp" placeholder="e.g. Security Update Feb 2026"></div>
+        <div class="f-grp"><label class="f-lbl">Version</label><input class="f-inp f-mono" placeholder="24.3.1"></div>
+      </div>
+      <div class="f-row full">
+        <div class="f-grp"><label class="f-lbl">Release Notes</label><textarea class="f-inp f-ta" placeholder="What changed…"></textarea></div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Silent Install Command</label><input class="f-inp f-mono" placeholder="/S /NORESTART"></div>
+        <div class="f-grp"><label class="f-lbl">Checksum (SHA-256)</label><input class="f-inp f-mono" placeholder="a3b4c5d6e7f8…"></div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Populate Risk Data</div>
+      <div class="f-row">
+        <div class="f-grp">
+          <label class="f-lbl">Risk Level</label>
+          <div class="risk-opts" style="margin-top:2px">
+            <div class="risk-btn low on" onclick="selRisk(this,'low')">Low</div>
+            <div class="risk-btn med" onclick="selRisk(this,'med')">Medium</div>
+            <div class="risk-btn high" onclick="selRisk(this,'high')">High</div>
+          </div>
+        </div>
+        <div class="f-grp"><label class="f-lbl">CVE Reference</label><input class="f-inp f-mono" placeholder="CVE-2025-4821, CVE-2025-4822"></div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Populate Content Info</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Applies to OS</label><input class="f-inp" placeholder="Windows 10+, macOS 12+"></div>
+        <div class="f-grp"><label class="f-lbl">Reboot Required</label><select class="f-inp f-sel"><option>No</option><option>Yes</option><option>If needed</option></select></div>
+      </div>
+    </div>`;
+  }
+
+  // ── MSI: Step 2 — Metadata (auto) ──
+  else if(paStep===2&&paType==='msi'){
+    body.innerHTML=prog+`
+    <div class="alert alert-cyan" style="margin-bottom:14px"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M7 5v4M7 10v.5"/></svg>Fields below were auto-populated from the MSI binary. Review and adjust if needed.</div>
+    <div class="f-sec">
+      <div class="f-sec-title">Auto-Populated Metadata</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Patch Name <span class="auto-tag">AUTO</span></label><input class="f-inp" value="Slack Enterprise 4.38.125"></div>
+        <div class="f-grp"><label class="f-lbl">Version <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="4.38.125"></div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Product Code <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="{B2C3D4E5-F6A7-8901-BCDE-F01234567890}" readonly></div>
+        <div class="f-grp"><label class="f-lbl">Install Command <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="msiexec /i slack.msi /qn /norestart" readonly></div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Checksum <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="f8e7d6c5b4a3…" readonly></div>
+        <div class="f-grp"><label class="f-lbl">File Size <span class="auto-tag">AUTO</span></label><input class="f-inp f-mono" value="87.2 MB" readonly></div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Additional Metadata</div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Risk Level</label>
+          <div class="risk-opts" style="margin-top:2px">
+            <div class="risk-btn low on" onclick="selRisk(this,'low')">Low</div>
+            <div class="risk-btn med" onclick="selRisk(this,'med')">Medium</div>
+            <div class="risk-btn high" onclick="selRisk(this,'high')">High</div>
+          </div>
+        </div>
+        <div class="f-grp"><label class="f-lbl">Release Notes</label><input class="f-inp" placeholder="Optional — describe changes"></div>
+      </div>
+    </div>`;
+  }
+
+  // ── SCRIPT: Step 2 — Risk & Source ──
+  else if(paStep===2&&paType==='script'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Risk Level</div>
+      <div class="risk-opts" style="margin-bottom:6px">
+        <div class="risk-btn low on" onclick="selRisk(this,'low')">Low</div>
+        <div class="risk-btn med" onclick="selRisk(this,'med')">Medium</div>
+        <div class="risk-btn high" onclick="selRisk(this,'high')">High</div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Package Source / Scan URL</div>
+      <div class="f-row full">
+        <div class="f-grp"><label class="f-lbl">Download URL / Repository</label><input class="f-inp f-mono" placeholder="https://packages.openvpn.net/openvpn3/…"></div>
+      </div>
+      <div class="f-row full">
+        <div class="f-grp"><label class="f-lbl">Install Script</label>
+          <textarea class="code-ed" placeholder="#!/bin/bash&#10;apt-get update&#10;apt-get install -y openvpn3&#10;systemctl enable openvpn3-session@default.service"></textarea>
+        </div>
+      </div>
+      <div class="f-row">
+        <div class="f-grp"><label class="f-lbl">Scan / Verify URL</label><input class="f-inp f-mono" placeholder="https://…/checksum.sha256"></div>
+        <div class="f-grp"><label class="f-lbl">Expected Checksum</label><input class="f-inp f-mono" placeholder="SHA-256 of install script"></div>
+      </div>
+    </div>`;
+  }
+
+  // ── EXE: Step 3 — Validate ──
+  else if(paStep===3&&paType==='exe'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Pre & Post-Install Validation</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div>
+          <div style="font-size:11.5px;font-weight:500;color:var(--text2);margin-bottom:7px">Pre-install Checks</div>
+          <div class="val-list" id="pre-list">
+            <div class="val-item"><input type="text" value="Check disk space > 500 MB"><button class="val-rm" onclick="this.parentElement.remove()">×</button></div>
+            <div class="val-item"><input type="text" placeholder="Add check…"></div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:6px;font-size:11px" onclick="addVal('pre-list')">+ Add check</button>
+        </div>
+        <div>
+          <div style="font-size:11.5px;font-weight:500;color:var(--text2);margin-bottom:7px">Post-install Checks</div>
+          <div class="val-list" id="post-list">
+            <div class="val-item"><input type="text" value="Verify registry key exists"><button class="val-rm" onclick="this.parentElement.remove()">×</button></div>
+            <div class="val-item"><input type="text" placeholder="Add check…"></div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:6px;font-size:11px" onclick="addVal('post-list')">+ Add check</button>
+        </div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Pre-install Script <span style="color:var(--fog);font-size:9px;font-weight:400;text-transform:none;letter-spacing:0">optional</span></div>
+      <textarea class="code-ed" placeholder="# Run before installation&#10;# e.g. terminate running instances"></textarea>
+    </div>
+    <div class="f-sec" style="margin-top:10px">
+      <div class="f-sec-title">Post-install Script <span style="color:var(--fog);font-size:9px;font-weight:400;text-transform:none;letter-spacing:0">optional</span></div>
+      <textarea class="code-ed" placeholder="# Run after installation&#10;# e.g. configure registry, restart services"></textarea>
+    </div>
+    <div class="alert alert-amber"><svg viewBox="0 0 14 14"><path d="M7 1l6 11H1L7 1z"/><path d="M7 6v3M7 10.5v.5"/></svg>Auto-validation will run after deployment. Failures will retry 3x before alerting.</div>`;
+  }
+
+  // ── MSI: Step 3 — Scripts ──
+  else if(paStep===3&&paType==='msi'){
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">MST Transform File <span style="color:var(--fog);font-size:9px;font-weight:400;text-transform:none;letter-spacing:0">optional</span></div>
+      <div class="uzone" style="padding:14px" onclick="this.innerHTML='<div class=u-title style=color:var(--green)>transform.mst added</div>'">
+        <div class="u-title">Drop .mst transform file</div>
+        <div class="u-sub">Customizes MSI install behavior</div>
+      </div>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Additional Install Parameters</div>
+      <textarea class="code-ed" style="min-height:48px" placeholder="ALLUSERS=1 REBOOT=ReallySuppress TRANSFORMS=transform.mst"></textarea>
+    </div>
+    <div class="f-sec">
+      <div class="f-sec-title">Pre-install Script</div>
+      <textarea class="code-ed" placeholder="# Optional: run before MSI installs"></textarea>
+    </div>
+    <div class="f-sec" style="margin-top:10px">
+      <div class="f-sec-title">Post-install Action Script</div>
+      <textarea class="code-ed" placeholder="# Run after MSI completes&#10;# e.g. apply license key, configure settings"></textarea>
+    </div>`;
+  }
+
+  // ── FINAL REVIEW (all types) ──
+  else{
+    const typeLabel=paType==='msi'?'MSI Binary':paType==='script'?'Linux Script':'EXE Installer';
+    const riskLabel=paType==='script'?'Low (selected)':'Medium';
+    const checksLabel=paType==='exe'?'2 pre · 1 post':paType==='msi'?'MST + post script':'Script + checksum';
+    body.innerHTML=prog+`
+    <div class="f-sec">
+      <div class="f-sec-title">Review & Publish</div>
+      <div class="review-grid">
+        <div class="rev-item"><div class="rev-k">Product</div><div class="rev-v">Adobe Acrobat DC</div></div>
+        <div class="rev-item"><div class="rev-k">Patch Type</div><div class="rev-v">${typeLabel}</div></div>
+        <div class="rev-item"><div class="rev-k">Version</div><div class="rev-v mono">24.3.1</div></div>
+        <div class="rev-item"><div class="rev-k">File Size</div><div class="rev-v mono">${paType==='script'?'—':'142.8 MB'}</div></div>
+        <div class="rev-item"><div class="rev-k">Risk Level</div><div class="rev-v"><span class="badge bd-amber">${riskLabel}</span></div></div>
+        <div class="rev-item"><div class="rev-k">Validation</div><div class="rev-v">${checksLabel}</div></div>
+        ${paType==='msi'&&paS3==='yes'?'<div class="rev-item"><div class="rev-k">S3 Source</div><div class="rev-v">Existing binary reused</div></div>':''}
+      </div>
+      <div class="alert alert-green" style="margin-top:14px"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.5 7l2 2 3-3"/></svg>Clicking "Publish Patch" will make this available for deployment to target device groups.</div>
+    </div>`;
+  }
+}
+
+function selPaT(t){paType=t;paUpload=false;paS3=null;paStep=0;renderPatch();}
+function selS3(v){paS3=v;renderPatch();}
+function simUpload(){paUpload=true;renderPatch();}
+function selRisk(el,l){el.closest('.risk-opts').querySelectorAll('.risk-btn').forEach(b=>b.classList.remove('on'));el.classList.add('on');}
+function addTag(e,inp){if(e.key!=='Enter'||!inp.value.trim())return;e.preventDefault();const c=document.createElement('span');c.className='tag-chip';c.innerHTML=`${inp.value.trim()} <button onclick="this.parentElement.remove()">×</button>`;inp.parentElement.insertBefore(c,inp);inp.value='';}
+function addVal(id){const l=document.getElementById(id);const d=document.createElement('div');d.className='val-item';d.innerHTML=`<input type="text" placeholder="Add check…"><button class="val-rm" onclick="this.parentElement.remove()">×</button>`;l.appendChild(d);}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.backdrop.open').forEach(b=>b.classList.remove('open'));});
+nav('dashboard');
+</script>
+</body>
+</html>
